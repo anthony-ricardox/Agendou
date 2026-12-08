@@ -11,6 +11,7 @@ class Appointment < ApplicationRecord
   validates :ends_at, presence: true
   validate :ends_after_starts
   validate :no_overlapping_appointment
+  validate :not_own_service, on: :create
 
   def expired?
     pending? && starts_at.past?
@@ -44,5 +45,11 @@ class Appointment < ApplicationRecord
       .where("starts_at < ? AND ends_at > ?", ends_at, starts_at)
 
     errors.add(:base, "Esse horário conflita com outro agendamento") if overlapping.exists?
+  end
+
+  def not_own_service
+    return if provider.blank?
+
+    errors.add(:base, "Você não pode agendar um serviço seu") if provider.user_id == user_id
   end
 end
